@@ -37,17 +37,25 @@ def dbProject(db: Dbs.Db): Project =
         val cmd = Seq("java", "-cp", cp, "org.jooq.codegen.GenerationTool", xml.getAbsolutePath)
         val code = Process(cmd).!
         if (code != 0) sys.error(s"jOOQ codegen failed for ${db.id} (exit $code)")
+        if (db.patchAddAll)
+          (out ** "*.scala").get.foreach { f =>
+            val src = IO.read(f)
+            val fixed = src.replaceAll("""\.addAll\((\w+)\)""", ".addAll($1())")
+            if (fixed != src) IO.write(f, fixed)
+          }
       },
     )
 
 lazy val root = (project in file("."))
-  .aggregate((dbs.map(d => LocalProject(d.id): ProjectReference) :+ (scalaext: ProjectReference)): _*)
+  .aggregate((dbs.filter(_.inAggregate).map(d => LocalProject(d.id): ProjectReference) :+ (scalaext: ProjectReference)): _*)
   .settings(publish / skip := true, name := "jooq-scala-tests")
 
 lazy val postgres = dbProject(dbs(0))
 lazy val mysql = dbProject(dbs(1))
 lazy val mariadb = dbProject(dbs(2))
 lazy val cockroachdb = dbProject(dbs(3))
+lazy val postgres_chunked = dbProject(dbs(4))
+lazy val postgres_chunked_patched = dbProject(dbs(5))
 
 // jOOQ's own Scala extension (infix DSL, implicit conversions), compiled from released sources.
 // Run scripts/fetch-jooq-scala-sources.sh first.

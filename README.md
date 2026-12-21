@@ -71,3 +71,17 @@ Module `scalaext` compiles jOOQ's own `jooq-scala_3.5` sources (`scripts/fetch-j
 | 3.10.1 | ok | ok |
 
 Both only compile library code. Client query code (infix DSL etc.) is not covered yet.
+
+### Known failure: large-schema codegen (E100)
+
+Reproduces the problem from DataSetLinks/jvmRest#1701. Scala3Generator splits a kind (tables, ...) into
+`getTables0()`, `getTables1()` ... once it has more than `maxMembersPerInitialiser` (default 500) members,
+and emits the calls without parens: `result.addAll(getTables0)`. Compiler: `[E100] method getTables0 in class Public must be called with () argument`.
+
+Sakila is below 500, so module `postgres_chunked` sets `maxMembersPerInitialiser=5` to hit the same path.
+
+| Scala | `postgres_chunked` (raw) | `postgres_chunked_patched` (`.addAll(x)` -> `.addAll(x())`) |
+|-------|--------------------------|--------------------------------------------------------------|
+| 3.5.2 - 3.10.1 (all six) | E100, 7 errors | ok |
+
+The raw module is excluded from the root aggregate so `sbt compile` stays green; run `sbt postgres_chunked/compile` to see it.

@@ -12,7 +12,10 @@ object Dbs {
     password: String,
     metaClass: String,
     schema: String,
-)
+    maxMembers: Option[Int] = None,
+    patchAddAll: Boolean = false,
+    inAggregate: Boolean = true,
+  )
 
 val all = Seq(
   Db("postgres", "org.postgresql" % "postgresql" % "42.7.15", "org.postgresql.Driver",
@@ -28,6 +31,15 @@ val all = Seq(
   Db("cockroachdb", "org.postgresql" % "postgresql" % "42.7.15", "org.postgresql.Driver",
     "jdbc:postgresql://localhost:56257/sakila?sslmode=disable", "root", "",
     "org.jooq.meta.postgres.PostgresDatabase", "public"),
+  // Same schema, tiny chunk size: forces the large-schema code path (getTables0/getTables1 ...)
+  // that jOOQ normally takes only above 500 members per kind (e.g. 1000+ table schemas).
+  Db("postgres_chunked", "org.postgresql" % "postgresql" % "42.7.15", "org.postgresql.Driver",
+    "jdbc:postgresql://localhost:55432/sakila", "postgres", "sakila",
+    "org.jooq.meta.postgres.PostgresDatabase", "public", maxMembers = Some(5), inAggregate = false),
+  // Same, but post-processed `.addAll(x)` -> `.addAll(x())` (workaround used in DataSetLinks/jvmRest#1701).
+  Db("postgres_chunked_patched", "org.postgresql" % "postgresql" % "42.7.15", "org.postgresql.Driver",
+    "jdbc:postgresql://localhost:55432/sakila", "postgres", "sakila",
+    "org.jooq.meta.postgres.PostgresDatabase", "public", maxMembers = Some(5), patchAddAll = true),
 )
 
 def codegenXml(db: Db, targetDir: File): String =
@@ -48,6 +60,7 @@ def codegenXml(db: Db, targetDir: File): String =
      |      <packageName>sakila.${db.id}</packageName>
      |      <directory>${targetDir.getAbsolutePath}</directory>
      |    </target>
+     |    ${db.maxMembers.fold("")(n => s"<generate><maxMembersPerInitialiser>$n</maxMembersPerInitialiser></generate>")}
      |  </generator>
      |</configuration>
      |""".stripMargin
