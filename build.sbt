@@ -56,6 +56,8 @@ lazy val mariadb = dbProject(dbs(2))
 lazy val cockroachdb = dbProject(dbs(3))
 lazy val postgres_chunked = dbProject(dbs(4))
 lazy val postgres_chunked_patched = dbProject(dbs(5))
+lazy val postgres_shards = dbProject(dbs(6))
+lazy val postgres_shards_patched = dbProject(dbs(7))
 
 // jOOQ's own Scala extension (infix DSL, implicit conversions), compiled from released sources.
 // Run scripts/fetch-jooq-scala-sources.sh first.
@@ -63,4 +65,42 @@ lazy val scalaext = (project in file("modules/scalaext"))
   .settings(
     libraryDependencies += "org.jooq" % "jooq" % jooqVersion,
     Compile / unmanagedSourceDirectories += (ThisBuild / baseDirectory).value / ".cache" / "jooq-scala-src",
+  )
+
+// Minimal, DB-free reproduction of the large-schema bug (jOOQ Scala3Generator emits `addAll(getTables0)`
+// without parens once a schema has > 500 tables). `sbt repro/compile` is EXPECTED TO FAIL with E100.
+// Not in the root aggregate. See modules/repro/README.md.
+lazy val repro = (project in file("modules/repro"))
+  .settings(
+    ivyConfigurations += Codegen,
+    libraryDependencies ++= Seq(
+      "org.jooq" % "jooq" % jooqVersion,
+      "org.jooq" % "jooq-codegen" % jooqVersion % Codegen,
+      "org.jooq" % "jooq-meta-extensions" % jooqVersion % Codegen,
+    ),
+    Compile / sourceGenerators += Def.task {
+      val tables = 501 // jOOQ default maxMembersPerInitialiser = 500
+      val outDir = (Compile / sourceManaged).value
+      val ddl = target.value / "repro.sql"
+      val xml = target.value / "repro-codegen.xml"
+      IO.delete(outDir); IO.createDirectory(outDir)
+      IO.write(ddl, (1 to tables).map(i => f"CREATE TABLE t$i%03d (id INT NOT NULL PRIMARY KEY, name VARCHAR(50));").mkString("\n"))
+      IO.write(xml,
+        s"""<configuration xmlns="http://www.jooq.org/xsd/jooq-codegen-3.21.0.xsd">
+           |  <generator>
+           |    <name>org.jooq.codegen.Scala3Generator</name>
+           |    <database>
+           |      <name>org.jooq.meta.extensions.ddl.DDLDatabase</name>
+           |      <properties><property><key>scripts</key><value>${ddl.getAbsolutePath}</value></property></properties>
+           |      <inputSchema>PUBLIC</inputSchema>
+           |    </database>
+           |    <target><packageName>repro</packageName><directory>${outDir.getAbsolutePath}</directory></target>
+           |  </generator>
+           |</configuration>
+           |""".stripMargin)
+      val cp = update.value.select(configurationFilter(Codegen.name)).map(_.getAbsolutePath).mkString(java.io.File.pathSeparator)
+      val code = Process(Seq("java", "-cp", cp, "org.jooq.codegen.GenerationTool", xml.getAbsolutePath)).!
+      if (code != 0) sys.error(s"codegen failed (exit $code)")
+      (outDir ** "*.scala").get
+    }.taskValue,
   )

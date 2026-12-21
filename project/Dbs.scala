@@ -40,6 +40,13 @@ val all = Seq(
   Db("postgres_chunked_patched", "org.postgresql" % "postgresql" % "42.7.15", "org.postgresql.Driver",
     "jdbc:postgresql://localhost:55432/sakila", "postgres", "sakila",
     "org.jooq.meta.postgres.PostgresDatabase", "public", maxMembers = Some(5), patchAddAll = true),
+  // Natural trigger: sakila_shards has 1000+ tables in one schema (scripts/gen-shards.sh).
+  Db("postgres_shards", "org.postgresql" % "postgresql" % "42.7.15", "org.postgresql.Driver",
+    "jdbc:postgresql://localhost:55432/sakila_shards", "postgres", "sakila",
+    "org.jooq.meta.postgres.PostgresDatabase", "public", inAggregate = false),
+  Db("postgres_shards_patched", "org.postgresql" % "postgresql" % "42.7.15", "org.postgresql.Driver",
+    "jdbc:postgresql://localhost:55432/sakila_shards", "postgres", "sakila",
+    "org.jooq.meta.postgres.PostgresDatabase", "public", patchAddAll = true),
 )
 
 def codegenXml(db: Db, targetDir: File): String =

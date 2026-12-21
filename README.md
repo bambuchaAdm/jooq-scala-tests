@@ -85,3 +85,7 @@ Sakila is below 500, so module `postgres_chunked` sets `maxMembersPerInitialiser
 | 3.5.2 - 3.10.1 (all six) | E100, 7 errors | ok |
 
 The raw module is excluded from the root aggregate so `sbt compile` stays green; run `sbt postgres_chunked/compile` to see it.
+
+**Minimal DB-free repro:** `sbt repro/compile` (501 tables via `DDLDatabase`, default generator settings) fails with E100. Details: `modules/repro/README.md`.
+
+**Realistic repro:** `scripts/gen-shards.sh` builds `sakila_shards` (Sakila + 52 weekly copies of each table, 1113 tables); then `sbt postgres_shards/jooqGen postgres_shards/compile`. Generated output is gitignored (~15 MB).

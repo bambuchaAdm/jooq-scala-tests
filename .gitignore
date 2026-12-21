@@ -7,3 +7,6 @@ target/
 *.class
 .DS_Store
 .cache/
+
+# generated large-schema shards (regenerate: scripts/gen-shards.sh + sbt postgres_shards/jooqGen)
+generated/postgres_shards*/
