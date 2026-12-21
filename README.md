@@ -12,7 +12,7 @@ Skeleton only. Matrix design TBD.
 
 ## Build tools
 
-Supported: sbt (cross-build via `crossScalaVersions`).
+Supported: sbt 1.13, Scala 3.5.2, jOOQ 3.21.10 (`Scala3Generator`; Scala 2 codegen is commercial-only since jOOQ 3.20). Cross-build: edit `scalaVersions` in `build.sbt`, run `sbt +compile`.
 
 Need another build tool (Maven, Gradle, Mill, scala-cli, Bazel, ...)?
 Open an issue. Include:
@@ -44,3 +44,14 @@ scripts/load-sakila.sh            # or: scripts/load-sakila.sh postgres oracle
 Verified: every DB returns 200 actors, 1000 films, 16049 payments.
 
 Not yet: SQL Server, DB2 (amd64-only images, emulation on Apple Silicon), YugabyteDB, SQLite (no container needed), H2 (no upstream script).
+
+## Codegen and compile
+
+One sbt module per database (`postgres`, `mysql`, `mariadb`, `cockroachdb`). Generated sources are committed under `generated/<db>/`, so compiling needs no database.
+
+```sh
+sbt jooqGen    # regenerate from running containers (needs scripts/load-sakila.sh first)
+sbt compile    # compile generated code for all modules
+```
+
+Oracle is not wired: jOOQ's Oracle meta module is commercial-only. CockroachDB uses the Postgres meta module.
