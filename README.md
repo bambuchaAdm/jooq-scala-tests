@@ -22,3 +22,25 @@ Open an issue. Include:
 - Scala versions you care about
 
 Requests with a working minimal example get picked up first.
+
+## Test database: Sakila
+
+Schema and data come from [jOOQ/sakila](https://github.com/jOOQ/sakila) (BSD 2-Clause), pinned by SHA in `scripts/fetch-sakila.sh`. Not vendored; fetched into `.cache/` (gitignored).
+
+```sh
+scripts/fetch-sakila.sh
+podman-compose -f containers/compose.yaml up -d
+scripts/load-sakila.sh            # or: scripts/load-sakila.sh postgres oracle
+```
+
+| DB | Image | Host port | User / password |
+|----|-------|-----------|-----------------|
+| PostgreSQL 17 | `postgres:17` | 55432 | postgres / sakila (db `sakila`) |
+| MySQL 9 | `mysql:9` | 53306 | root / sakila (schema `sakila`) |
+| MariaDB 11 | `mariadb:11` | 53307 | root / sakila (schema `sakila`) |
+| CockroachDB 25.2 | `cockroachdb/cockroach` | 56257 | root, insecure (db `sakila`) |
+| Oracle Free 23 | `gvenzl/oracle-free:23-slim-faststart` | 51521 | sakila / sakila (`FREEPDB1`) |
+
+Verified: every DB returns 200 actors, 1000 films, 16049 payments.
+
+Not yet: SQL Server, DB2 (amd64-only images, emulation on Apple Silicon), YugabyteDB, SQLite (no container needed), H2 (no upstream script).

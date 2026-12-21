@@ -6,3 +6,4 @@ target/
 .bloop/
 *.class
 .DS_Store
+.cache/
