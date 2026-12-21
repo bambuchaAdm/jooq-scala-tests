@@ -55,3 +55,19 @@ sbt compile    # compile generated code for all modules
 ```
 
 Oracle is not wired: jOOQ's Oracle meta module is commercial-only. CockroachDB uses the Postgres meta module.
+
+## Scala version matrix
+
+`scripts/matrix.sh` compiles every module for each Scala version. Latest stable per minor: 3.5.2, 3.6.4, 3.7.4, 3.8.4, 3.9.0, 3.10.1.
+Module `scalaext` compiles jOOQ's own `jooq-scala_3.5` sources (`scripts/fetch-jooq-scala-sources.sh`).
+
+| Scala | generated code (4 DBs) | jooq-scala_3.5 sources |
+|-------|------------------------|------------------------|
+| 3.5.2 | ok | ok |
+| 3.6.4 | ok | ok |
+| 3.7.4 | ok | ok |
+| 3.8.4 | ok | ok |
+| 3.9.0 | ok | ok |
+| 3.10.1 | ok | ok |
+
+Both only compile library code. Client query code (infix DSL etc.) is not covered yet.

@@ -4,7 +4,7 @@ ThisBuild / organization := "dev.bambucha.jooqscala"
 ThisBuild / version := "0.1.0-SNAPSHOT"
 
 // Cross-build: add more versions here, then `sbt +compile` (or `sbt ++3.6.4 compile`).
-val scalaVersions = Seq("3.5.2")
+val scalaVersions = Seq("3.5.2", "3.6.4", "3.7.4", "3.8.4", "3.9.0", "3.10.1")
 ThisBuild / scalaVersion := scalaVersions.head
 ThisBuild / crossScalaVersions := scalaVersions
 
@@ -41,10 +41,18 @@ def dbProject(db: Dbs.Db): Project =
     )
 
 lazy val root = (project in file("."))
-  .aggregate(dbs.map(d => LocalProject(d.id)): _*)
+  .aggregate((dbs.map(d => LocalProject(d.id): ProjectReference) :+ (scalaext: ProjectReference)): _*)
   .settings(publish / skip := true, name := "jooq-scala-tests")
 
 lazy val postgres = dbProject(dbs(0))
 lazy val mysql = dbProject(dbs(1))
 lazy val mariadb = dbProject(dbs(2))
 lazy val cockroachdb = dbProject(dbs(3))
+
+// jOOQ's own Scala extension (infix DSL, implicit conversions), compiled from released sources.
+// Run scripts/fetch-jooq-scala-sources.sh first.
+lazy val scalaext = (project in file("modules/scalaext"))
+  .settings(
+    libraryDependencies += "org.jooq" % "jooq" % jooqVersion,
+    Compile / unmanagedSourceDirectories += (ThisBuild / baseDirectory).value / ".cache" / "jooq-scala-src",
+  )
