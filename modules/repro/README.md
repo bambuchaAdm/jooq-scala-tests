@@ -8,7 +8,10 @@ sbt repro/compile            # Scala 3.5.2
 sbt ++3.10.1 repro/compile   # any Scala 3.x
 ```
 
-Expected: success. Actual (all Scala versions 3.5.2 - 3.10.1):
+Expected: success. Actual: E100 on every Scala 3 line (latest of each: 3.0.2, 3.1.3, 3.2.2, 3.3.9, 3.4.3,
+3.5.2, 3.6.4, 3.7.4, 3.8.4, 3.9.0, 3.10.1; 2 errors each). Scala 2.13.18 + jOOQ 3.19.40 (`ScalaGenerator`,
+OSS until 3.19) compiles, with a deprecation warning only:
+`REPRO_JOOQ=3.19.40 REPRO_GENERATOR=ScalaGenerator sbt "++2.13.18!" repro/compile`.
 
 ```
 [error] -- [E100] Syntax Error: .../repro/DefaultSchema.scala:3041:18

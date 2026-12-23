@@ -73,11 +73,15 @@ lazy val scalaext = (project in file("modules/scalaext"))
 lazy val repro = (project in file("modules/repro"))
   .settings(
     ivyConfigurations += Codegen,
-    libraryDependencies ++= Seq(
-      "org.jooq" % "jooq" % jooqVersion,
-      "org.jooq" % "jooq-codegen" % jooqVersion % Codegen,
-      "org.jooq" % "jooq-meta-extensions" % jooqVersion % Codegen,
-    ),
+    // Override to test other combos, e.g. REPRO_JOOQ=3.19.40 REPRO_GENERATOR=ScalaGenerator sbt ++2.13.18! repro/compile
+    libraryDependencies ++= {
+      val v = sys.env.getOrElse("REPRO_JOOQ", jooqVersion)
+      Seq(
+        "org.jooq" % "jooq" % v,
+        "org.jooq" % "jooq-codegen" % v % Codegen,
+        "org.jooq" % "jooq-meta-extensions" % v % Codegen,
+      )
+    },
     Compile / sourceGenerators += Def.task {
       val tables = 501 // jOOQ default maxMembersPerInitialiser = 500
       val outDir = (Compile / sourceManaged).value
@@ -86,9 +90,9 @@ lazy val repro = (project in file("modules/repro"))
       IO.delete(outDir); IO.createDirectory(outDir)
       IO.write(ddl, (1 to tables).map(i => f"CREATE TABLE t$i%03d (id INT NOT NULL PRIMARY KEY, name VARCHAR(50));").mkString("\n"))
       IO.write(xml,
-        s"""<configuration xmlns="http://www.jooq.org/xsd/jooq-codegen-3.21.0.xsd">
+        s"""<configuration xmlns="http://www.jooq.org/xsd/jooq-codegen-${sys.env.getOrElse("REPRO_JOOQ", jooqVersion).split("\\.").take(2).mkString(".")}.0.xsd">
            |  <generator>
-           |    <name>org.jooq.codegen.Scala3Generator</name>
+           |    <name>org.jooq.codegen.${sys.env.getOrElse("REPRO_GENERATOR", "Scala3Generator")}</name>
            |    <database>
            |      <name>org.jooq.meta.extensions.ddl.DDLDatabase</name>
            |      <properties><property><key>scripts</key><value>${ddl.getAbsolutePath}</value></property></properties>
