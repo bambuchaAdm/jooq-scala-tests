@@ -1,8 +1,6 @@
 import sbt._
 
 object Dbs {
-  val jooqVersion = "3.21.10"
-
   case class Db(
     id: String,
     driverDep: ModuleID,
@@ -17,7 +15,7 @@ object Dbs {
     inAggregate: Boolean = true,
   )
 
-val all = Seq(
+  val all = Seq(
   Db("postgres", "org.postgresql" % "postgresql" % "42.7.15", "org.postgresql.Driver",
     "jdbc:postgresql://localhost:55432/sakila", "postgres", "sakila",
     "org.jooq.meta.postgres.PostgresDatabase", "public"),
@@ -48,28 +46,4 @@ val all = Seq(
     "jdbc:postgresql://localhost:55432/sakila_shards", "postgres", "sakila",
     "org.jooq.meta.postgres.PostgresDatabase", "public", patchAddAll = true),
 )
-
-def codegenXml(db: Db, targetDir: File): String =
-  s"""<configuration xmlns="http://www.jooq.org/xsd/jooq-codegen-3.21.0.xsd">
-     |  <jdbc>
-     |    <driver>${db.driverClass}</driver>
-     |    <url>${db.url.replace("&", "&amp;")}</url>
-     |    <user>${db.user}</user>
-     |    <password>${db.password}</password>
-     |  </jdbc>
-     |  <generator>
-     |    <name>org.jooq.codegen.Scala3Generator</name>
-     |    <database>
-     |      <name>${db.metaClass}</name>
-     |      <inputSchema>${db.schema}</inputSchema>
-     |    </database>
-     |    <target>
-     |      <packageName>sakila.${db.id}</packageName>
-     |      <directory>${targetDir.getAbsolutePath}</directory>
-     |    </target>
-     |    ${db.maxMembers.fold("")(n => s"<generate><maxMembersPerInitialiser>$n</maxMembersPerInitialiser></generate>")}
-     |  </generator>
-     |</configuration>
-     |""".stripMargin
-
 }
