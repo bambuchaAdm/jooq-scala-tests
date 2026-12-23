@@ -52,9 +52,20 @@ The build writes 501 trivial tables (`CREATE TABLE t001 (id INT NOT NULL PRIMARY
 `JavaGenerator`, Scala branch, `out.println("result.addAll(get%ss%s)", type.getSimpleName(), i / maxMembersPerInitialiser());`
 The Kotlin branch directly below prints `get%ss%s()`.
 
-Suggested fix: `result.addAll(get%ss%s())` in the Scala branch.
+Suggested fix (one line, no line numbers shifted; applies cleanly to `main` at f3d6fa5):
 
-Workarounds: raise `<generate><maxMembersPerInitialiser>` above the largest definition count, or post-process generated sources with `.addAll(x)` to `.addAll(x())`.
+```diff
+--- a/jOOQ-codegen/src/main/java/org/jooq/codegen/JavaGenerator.java
++++ b/jOOQ-codegen/src/main/java/org/jooq/codegen/JavaGenerator.java
+@@ -10733,7 +10733,7 @@ public class JavaGenerator extends AbstractGenerator {
+                     for (int i = 0; i < definitions.size(); i += maxMembersPerInitialiser())
+-                        out.println("result.addAll(get%ss%s)", type.getSimpleName(), i / maxMembersPerInitialiser());
++                        out.println("result.addAll(get%ss%s())", type.getSimpleName(), i / maxMembersPerInitialiser());
+```
+
+Its effect is the same as post-processing the generated sources with `.addAll(x)` to `.addAll(x())`, which compiles on all Scala 3 lines listed above. I did not build jOOQ itself with the patch. I read CONTRIBUTING.md and am not sending a PR; this is the change I'd suggest.
+
+Workarounds until fixed: raise `<generate><maxMembersPerInitialiser>` above the largest definition count, or post-process generated sources with `.addAll(x)` to `.addAll(x())`.
 
 ### Versions
 
