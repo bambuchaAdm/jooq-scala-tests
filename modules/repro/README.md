@@ -38,4 +38,4 @@ Workaround: post-process generated files, `.addAll(x)` -> `.addAll(x())`
 (see modules `postgres_chunked_patched` / `postgres_shards_patched`), or keep every kind under
 `maxMembersPerInitialiser` by raising it.
 
-Fix: `jooq-scala-addall-parens.patch` (one line in `JavaGenerator.java`, against jOOQ `main` f3d6fa5; `git apply` it in a jOOQ checkout). Not built or tested inside jOOQ itself.
+Fix: `jooq-scala-addall-parens.patch` (one line in `JavaGenerator.java`, against jOOQ `main` f3d6fa5; `git apply` it in a jOOQ checkout). Verified: jOOQ `main` built with it (Maven 3.10.1), repro regenerated, output compiles on Scala 3.5.2 and 3.10.1.

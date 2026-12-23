@@ -63,7 +63,7 @@ Suggested fix (one line, no line numbers shifted; applies cleanly to `main` at f
 +                        out.println("result.addAll(get%ss%s())", type.getSimpleName(), i / maxMembersPerInitialiser());
 ```
 
-Its effect is the same as post-processing the generated sources with `.addAll(x)` to `.addAll(x())`, which compiles on all Scala 3 lines listed above. I did not build jOOQ itself with the patch. I read CONTRIBUTING.md and am not sending a PR; this is the change I'd suggest.
+I built jOOQ `main` (f3d6fa5) with this patch (Maven 3.10.1, JDK 27), regenerated the 501-table repro with it, and the output has `result.addAll(getTables0())`. That output compiles on Scala 3.5.2 and 3.10.1. I read CONTRIBUTING.md and am not sending a PR; this is the change I'd suggest.
 
 Workarounds until fixed: raise `<generate><maxMembersPerInitialiser>` above the largest definition count, or post-process generated sources with `.addAll(x)` to `.addAll(x())`.
 
